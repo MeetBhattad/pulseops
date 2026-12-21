@@ -64,7 +64,10 @@ function IncidentDetail() {
     <main className="container">
       <div className="page-header">
         <div>
-          <Link to="/incidents" className="back-link">← All incidents</Link>
+          <div className="page-navigation">
+  <Link to="/incidents" className="back-link">← All incidents</Link>
+  <Link to="/" className="back-link">Dashboard</Link>
+</div>
           <h1>{incident.title}</h1>
           <p>Incident details and activity history</p>
         </div>

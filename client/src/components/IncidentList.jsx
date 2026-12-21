@@ -84,9 +84,12 @@ const IncidentList = () => {
     <main className="container incidents-page">
       <header className="page-header incidents-page-header">
         <div>
-          <h1>Incidents</h1>
-          <p>Manage and track all reported incidents.</p>
-        </div>
+  <div className="page-navigation">
+    <Link to="/" className="back-link">← Dashboard</Link>
+  </div>
+  <h1>Incidents</h1>
+  <p>Manage and track all reported incidents.</p>
+</div>
 
         <Link to="/incidents/new" className="btn btn-primary">
           + Create incident
