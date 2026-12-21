@@ -1,11 +1,10 @@
-
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { fetchIncidents } from '../api/incidentService';
 import './components.css';
 
 const IncidentList = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
 
   const [incidents, setIncidents] = useState([]);
   const [total, setTotal] = useState(0);
@@ -16,7 +15,18 @@ const IncidentList = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const limit = 10;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+
   useEffect(() => {
+    setSeverity(searchParams.get('severity') || '');
+    setStatus(searchParams.get('status') || '');
+    setPage(1);
+  }, [searchParams]);
+
+  useEffect(() => {
+    let cancelled = false;
+
     const loadIncidents = async () => {
       setLoading(true);
       setError('');
@@ -27,20 +37,30 @@ const IncidentList = () => {
           severity,
           status,
           page,
-          limit: 10,
+          limit,
         });
 
-        setIncidents(result.data ?? []);
-        setTotal(result.total ?? 0);
+        if (!cancelled) {
+          setIncidents(result.data ?? []);
+          setTotal(result.total ?? 0);
+        }
       } catch (err) {
-        console.error(err);
-        setError('Failed to load incidents. Check whether the backend is running.');
+        if (!cancelled) {
+          setError(
+            err.response?.data?.message ||
+            'Unable to load incidents. Please try again.'
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     loadIncidents();
+
+    return () => {
+      cancelled = true;
+    };
   }, [search, severity, status, page]);
 
   const resetFilters = () => {
@@ -48,58 +68,55 @@ const IncidentList = () => {
     setSeverity('');
     setStatus('');
     setPage(1);
-    setSearchParams({});
   };
 
-  const changeStatus = (value) => {
-    setStatus(value);
-    setPage(1);
-    setSearchParams(value ? { status: value } : {});
+  const formatDate = (date) => {
+    if (!date) return '—';
+
+    return new Date(date).toLocaleDateString(undefined, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
   };
-
-  const changeSeverity = (value) => {
-    setSeverity(value);
-    setPage(1);
-    setSearchParams(value ? { severity: value } : {});
-  };
-
-  if (loading) {
-    return <div className="loading">Loading incidents...</div>;
-  }
-
-  if (error) {
-    return <div className="error-message">{error}</div>;
-  }
 
   return (
-    <main className="container incident-page">
-      <header className="section-header">
+    <main className="container incidents-page">
+      <header className="page-header incidents-page-header">
         <div>
           <h1>Incidents</h1>
           <p>Manage and track all reported incidents.</p>
         </div>
 
         <Link to="/incidents/new" className="btn btn-primary">
-          + Create Incident
+          + Create incident
         </Link>
       </header>
 
-      <div className="filter-bar">
-        <input
-          type="text"
-          placeholder="Search incidents..."
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-        />
+      <section className="incident-filters">
+        <div className="incident-search-wrap">
+          <input
+            className="filter-control incident-search"
+            type="search"
+            placeholder="Search by title, description or service..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
 
         <select
+          className="filter-control"
           value={severity}
-          onChange={(e) => changeSeverity(e.target.value)}
+          onChange={(e) => {
+            setSeverity(e.target.value);
+            setPage(1);
+          }}
+          aria-label="Filter by severity"
         >
-          <option value="">All Severities</option>
+          <option value="">All severities</option>
           <option value="Critical">Critical</option>
           <option value="High">High</option>
           <option value="Medium">Medium</option>
@@ -107,84 +124,161 @@ const IncidentList = () => {
         </select>
 
         <select
+          className="filter-control"
           value={status}
-          onChange={(e) => changeStatus(e.target.value)}
+          onChange={(e) => {
+            setStatus(e.target.value);
+            setPage(1);
+          }}
+          aria-label="Filter by status"
         >
-          <option value="">All Statuses</option>
+          <option value="">All statuses</option>
           <option value="Open">Open</option>
           <option value="Investigating">Investigating</option>
           <option value="Identified">Identified</option>
           <option value="Resolved">Resolved</option>
         </select>
 
-        <button onClick={resetFilters} className="btn btn-secondary">
+        <button
+          type="button"
+          className="btn btn-secondary reset-button"
+          onClick={resetFilters}
+        >
           Reset
         </button>
+      </section>
+
+      <div className="incidents-results-heading">
+        <span>
+          {loading
+            ? 'Loading incidents...'
+            : `${total} incident${total === 1 ? '' : 's'} found`}
+        </span>
+
+        {(search || severity || status) && (
+          <button className="clear-filters" onClick={resetFilters}>
+            Clear filters
+          </button>
+        )}
       </div>
 
-      {incidents.length === 0 ? (
-        <div className="empty-state">No incidents found.</div>
+      {loading ? (
+        <div className="incidents-state">Loading incidents...</div>
+      ) : error ? (
+        <div className="incidents-state incidents-error">
+          <p>{error}</p>
+          <button
+            className="btn btn-secondary"
+            onClick={() => setPage((current) => current)}
+          >
+            Try again
+          </button>
+        </div>
+      ) : incidents.length === 0 ? (
+        <div className="incidents-empty">
+          <div className="empty-icon">—</div>
+          <h3>No incidents found</h3>
+          <p>
+            {search || severity || status
+              ? 'Try changing your search or filters.'
+              : 'There are no incidents to display yet.'}
+          </p>
+          {search || severity || status ? (
+            <button className="btn btn-secondary" onClick={resetFilters}>
+              Clear filters
+            </button>
+          ) : (
+            <Link to="/incidents/new" className="btn btn-primary">
+              Create an incident
+            </Link>
+          )}
+        </div>
       ) : (
-        <div className="incident-grid">
-          {incidents.map((incident) => {
-            const id = incident._id || incident.id;
+        <>
+          <section className="incident-list-grid">
+            {incidents.map((incident) => {
+              const id = incident._id ?? incident.id;
 
-            return (
-              <Link
-                to={`/incidents/${id}`}
-                key={id}
-                className="card incident-card"
+              return (
+                <article className="incident-card" key={id}>
+                  <div className="incident-card-top">
+                    <span
+                      className={`severity-badge severity-${incident.severity?.toLowerCase()}`}
+                    >
+                      {incident.severity}
+                    </span>
+
+                    <span
+                      className={`status-badge status-${incident.status?.toLowerCase()}`}
+                    >
+                      {incident.status}
+                    </span>
+                  </div>
+
+                  <h2 className="incident-card-title">
+                    <Link to={`/incidents/${id}`}>
+                      {incident.title}
+                    </Link>
+                  </h2>
+
+                  <p className="incident-card-service">
+                    {incident.service}
+                  </p>
+
+                  <div className="incident-card-divider" />
+
+                  <div className="incident-card-bottom">
+                    <div className="incident-card-meta">
+                      <span>
+                        Assignee
+                      </span>
+                      <strong>
+                        {incident.assignedTo || 'Unassigned'}
+                      </strong>
+                    </div>
+
+                    <div className="incident-card-meta">
+                      <span>Created</span>
+                      <strong>{formatDate(incident.createdAt)}</strong>
+                    </div>
+                  </div>
+
+                  <Link
+                    to={`/incidents/${id}`}
+                    className="incident-card-link"
+                  >
+                    View details <span aria-hidden="true">→</span>
+                  </Link>
+                </article>
+              );
+            })}
+          </section>
+
+          <footer className="incidents-pagination">
+            <span>
+              Page {page} of {totalPages}
+            </span>
+
+            <div className="pagination-controls">
+              <button
+                className="btn btn-secondary"
+                disabled={page <= 1}
+                onClick={() => setPage((current) => current - 1)}
               >
-                <div className="incident-card-top">
-                  <h3>{incident.title}</h3>
-                  <span className={`badge badge-${incident.severity?.toLowerCase()}`}>
-                    {incident.severity}
-                  </span>
-                </div>
+                Previous
+              </button>
 
-                <span className={`status-badge status-${incident.status?.toLowerCase()}`}>
-                  {incident.status}
-                </span>
-
-                <p>Service: {incident.service}</p>
-                <p>Assignee: {incident.assignedTo || 'Unassigned'}</p>
-
-                <small>
-                  {incident.createdAt
-                    ? new Date(incident.createdAt).toLocaleDateString()
-                    : ''}
-                </small>
-
-                <span className="view-link">View details →</span>
-              </Link>
-            );
-          })}
-        </div>
+              <button
+                className="btn btn-secondary"
+                disabled={page >= totalPages}
+                onClick={() => setPage((current) => current + 1)}
+              >
+                Next
+              </button>
+            </div>
+          </footer>
+        </>
       )}
-
-      <div className="pagination">
-        <span>Showing {incidents.length} of {total} incidents</span>
-
-        <div>
-          <button
-            className="btn btn-secondary"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-          >
-            Previous
-          </button>
-
-          <span> Page {page} </span>
-
-          <button
-            className="btn btn-secondary"
-            disabled={incidents.length < 10 || page * 10 >= total}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Next
-          </button>
-        </div>
-      </div>
     </main>
   );
 };
