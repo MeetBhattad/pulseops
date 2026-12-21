@@ -3,7 +3,17 @@ import { Link } from 'react-router-dom';
 import { fetchIncidents } from '../api/incidentService';
 import './components.css';
 
+import { useNavigate } from 'react-router-dom';
+import { logoutUser } from '../api/authService';
+
 const Dashboard = ({ stats }) => {
+
+  const navigate = useNavigate();
+
+const handleLogout = () => {
+  logoutUser();
+  navigate('/login', { replace: true });
+};
   const [recent, setRecent] = useState([]);
   const [loadingRecent, setLoadingRecent] = useState(true);
   const [errorRecent, setErrorRecent] = useState('');
@@ -79,20 +89,26 @@ const Dashboard = ({ stats }) => {
   return (
     <main className="dashboard-shell">
       <header className="dashboard-topbar">
-        <Link to="/" className="brand">
-          <span className="brand-mark">P</span>
-          <span>PulseOps</span>
-        </Link>
+  <Link to="/" className="brand">
+    <span className="brand-mark">P</span>
+    <span>PulseOps</span>
+  </Link>
 
-        <nav className="dashboard-nav">
-          <Link to="/" className="active">Overview</Link>
-          <Link to="/incidents">Incidents</Link>
-        </nav>
+  <nav className="dashboard-nav">
+    <Link to="/" className="active">Overview</Link>
+    <Link to="/incidents">Incidents</Link>
+  </nav>
 
-        <Link to="/incidents/new" className="btn btn-primary">
-          + New incident
-        </Link>
-      </header>
+  <div className="dashboard-actions">
+    <Link to="/incidents/new" className="btn btn-primary">
+      + New incident
+    </Link>
+
+    <button onClick={handleLogout} className="btn btn-secondary">
+      Sign out
+    </button>
+  </div>
+</header>
 
       <section className="dashboard-heading">
         <div>

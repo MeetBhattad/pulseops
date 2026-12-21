@@ -1052,3 +1052,90 @@ textarea:focus-visible {
 .incident-card .status-investigating { background: #eef2ff; color: #4f46a5; }
 .incident-card .status-identified { background: #eaf4ff; color: #2563a6; }
 .incident-card .status-resolved { background: #eaf7f0; color: #23764d; }
+
+/* Authentication pages */
+
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 16px;
+  background: #f7f8fa;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 410px;
+  padding: 32px;
+  background: #fff;
+  border: 1px solid #e7e9ee;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(30, 35, 55, 0.04);
+}
+
+.auth-brand {
+  margin-bottom: 30px;
+}
+
+.auth-card h1 {
+  margin: 0;
+  color: #20242d;
+  font-size: 23px;
+  letter-spacing: -0.5px;
+}
+
+.auth-subtitle {
+  margin: 7px 0 25px;
+  color: #858b97;
+  font-size: 13px;
+}
+
+.auth-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 17px;
+  color: #424956;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.auth-card input {
+  width: 100%;
+  height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #e0e3e9;
+  border-radius: 7px;
+  background: #fff;
+  color: #303641;
+  font-size: 13px;
+}
+
+.auth-card input:focus {
+  outline: none;
+  border-color: #9995f2;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.08);
+}
+
+.auth-submit {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 5px;
+}
+
+.auth-switch {
+  margin: 22px 0 0;
+  color: #858b97;
+  text-align: center;
+  font-size: 12px;
+}
+
+.auth-switch a {
+  color: #4f46e5;
+  font-weight: 600;
+}
+
+.auth-switch a:hover {
+  text-decoration: underline;
+}

@@ -1,9 +1,20 @@
-
 import axios from 'axios';
 
 const api = axios.create({
   baseURL: 'http://localhost:5000/api',
-  headers: { 'Content-Type': 'application/json' },
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('pulseops_token');
+
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+
+  return config;
 });
 
 export const fetchIncidents = async (params = {}) => {
@@ -35,3 +46,5 @@ export const fetchIncidentById = async (id) => {
   const response = await api.get(`/incidents/${id}`);
   return response.data.data ?? response.data;
 };
+
+export default api;
