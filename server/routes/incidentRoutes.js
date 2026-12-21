@@ -1,6 +1,7 @@
 
 const express = require("express");
 const router = express.Router();
+const { protect } = require('../middleware/authMiddleware');
 
 const {
   createIncident,
@@ -10,6 +11,8 @@ const {
   deleteIncident,
   getIncidentStats
 } = require("../controllers/incidentController");
+
+router.use(protect);
 
 router.get("/stats", getIncidentStats);
 router.route("/")
