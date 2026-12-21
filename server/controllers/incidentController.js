@@ -1,5 +1,8 @@
-
+const mongoose = require("mongoose");
 const Incident = require("../models/Incident");
+
+const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
+
 
 // CREATE INCIDENT
 const createIncident = async (req, res, next) => {
@@ -19,6 +22,7 @@ const createIncident = async (req, res, next) => {
       severity,
       service,
       assignedTo,
+      owner: req.user._id,
       activityLog: [{
         action: "Created",
         details: "Incident created"
@@ -45,16 +49,21 @@ const getIncidents = async (req, res, next) => {
       limit = 10
     } = req.query;
 
-    const filter = {};
+    // Always restrict results to the logged-in user
+    const filter = {
+      owner: req.user._id
+    };
 
     if (severity) filter.severity = severity;
     if (status) filter.status = status;
 
     if (search) {
+      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
       filter.$or = [
-        { title: { $regex: search, $options: "i" } },
-        { description: { $regex: search, $options: "i" } },
-        { service: { $regex: search, $options: "i" } }
+        { title: { $regex: escapedSearch, $options: "i" } },
+        { description: { $regex: escapedSearch, $options: "i" } },
+        { service: { $regex: escapedSearch, $options: "i" } }
       ];
     }
 
@@ -66,6 +75,7 @@ const getIncidents = async (req, res, next) => {
         .sort({ createdAt: -1 })
         .skip((pageNumber - 1) * pageSize)
         .limit(pageSize),
+
       Incident.countDocuments(filter)
     ]);
 
@@ -84,8 +94,17 @@ const getIncidents = async (req, res, next) => {
 
 // GET SINGLE INCIDENT
 const getIncidentById = async (req, res, next) => {
+  if (!isValidId(req.params.id)) {
+  return res.status(400).json({
+    success: false,
+    message: "Invalid incident ID"
+  });
+}
   try {
-    const incident = await Incident.findById(req.params.id);
+    const incident = await Incident.findOne({
+      _id: req.params.id,
+      owner: req.user._id
+    });
 
     if (!incident) {
       return res.status(404).json({
@@ -105,6 +124,12 @@ const getIncidentById = async (req, res, next) => {
 
 // UPDATE INCIDENT
 const updateIncident = async (req, res, next) => {
+  if (!isValidId(req.params.id)) {
+  return res.status(400).json({
+    success: false,
+    message: "Invalid incident ID"
+  });
+}
   try {
     const allowedFields = [
       "title",
@@ -123,7 +148,11 @@ const updateIncident = async (req, res, next) => {
       }
     }
 
-    const incident = await Incident.findById(req.params.id);
+    // Find only an incident owned by the logged-in user
+    const incident = await Incident.findOne({
+      _id: req.params.id,
+      owner: req.user._id
+    });
 
     if (!incident) {
       return res.status(404).json({
@@ -153,8 +182,17 @@ const updateIncident = async (req, res, next) => {
 
 // DELETE INCIDENT
 const deleteIncident = async (req, res, next) => {
+  if (!isValidId(req.params.id)) {
+  return res.status(400).json({
+    success: false,
+    message: "Invalid incident ID"
+  });
+}
   try {
-    const incident = await Incident.findByIdAndDelete(req.params.id);
+    const incident = await Incident.findOneAndDelete({
+      _id: req.params.id,
+      owner: req.user._id
+    });
 
     if (!incident) {
       return res.status(404).json({
@@ -176,6 +214,11 @@ const deleteIncident = async (req, res, next) => {
 const getIncidentStats = async (req, res, next) => {
   try {
     const stats = await Incident.aggregate([
+      {
+        $match: {
+          owner: req.user._id
+        }
+      },
       {
         $group: {
           _id: null,
@@ -200,7 +243,11 @@ const getIncidentStats = async (req, res, next) => {
           }
         }
       },
-      { $project: { _id: 0 } }
+      {
+        $project: {
+          _id: 0
+        }
+      }
     ]);
 
     res.status(200).json({

@@ -35,6 +35,12 @@ const incidentSchema = new mongoose.Schema(
       default: "Unassigned",
       trim: true
     },
+    owner: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: 'User',
+  required: true,
+  index: true,
+},
     activityLog: [
       {
         action: String,
